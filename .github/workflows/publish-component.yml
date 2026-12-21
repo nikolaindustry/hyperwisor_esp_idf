@@ -1,0 +1,62 @@
+# Publishes the component to the ESP Component Registry.
+#
+# WHY THIS EXISTS
+#   Pushing a git tag indexes an Arduino library automatically. The ESP
+#   registry does not work that way: nothing is published until something
+#   uploads it. v0.5.0 was tagged on GitHub in good faith and never reached
+#   the registry, so `nikolaindustry/hyperwisor: "^0.5.0"` — the line the
+#   docs and the Code Generator both tell people to write — resolved to
+#   nothing, and every `idf.py reconfigure` that followed it failed.
+#
+# SETUP (once)
+#   Settings → Secrets and variables → Actions → New repository secret
+#     name:  IDF_COMPONENT_API_TOKEN
+#     value: a token from https://components.espressif.com → your profile →
+#            Access Tokens, with permission to write the nikolaindustry
+#            namespace.
+#   Without that secret this workflow fails on purpose, loudly, rather than
+#   appearing to succeed and publishing nothing.
+#
+# HOW IT RUNS
+#   On a pushed tag matching v*, and from the Actions tab by hand. The
+#   version that gets published is the one in idf_component.yml, NOT the tag
+#   — the registry reads the manifest. The check below refuses the run when
+#   the two disagree, because publishing 0.5.0 from a tag called v0.6.0 is
+#   the kind of thing nobody notices until a dependency resolves to the wrong
+#   code.
+
+name: Publish to ESP Component Registry
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag and manifest must agree
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#v}"
+          MANIFEST=$(grep -E '^version:' components/hyperwisor/idf_component.yml \
+                     | head -1 | sed -E 's/^version:[[:space:]]*"?([^"]+)"?.*/\1/')
+          echo "tag=$TAG manifest=$MANIFEST"
+          if [ "$TAG" != "$MANIFEST" ]; then
+            echo "::error::Tag v$TAG does not match idf_component.yml version $MANIFEST."
+            echo "::error::The registry publishes the manifest version, so these must agree."
+            exit 1
+          fi
+
+      - name: Upload
+        uses: espressif/upload-components-ci-action@v1
+        with:
+          name: hyperwisor
+          namespace: nikolaindustry
+          directories: components/hyperwisor
+          api_token: ${{ secrets.IDF_COMPONENT_API_TOKEN }}
