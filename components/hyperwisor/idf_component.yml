@@ -1,15 +1,17 @@
 ## Hyperwisor IoT — ESP-IDF component manifest
 ## https://components.espressif.com/
 
-version: "0.5.0"
+version: "0.5.1"
 description: >
-  Hyperwisor IoT client for ESP-IDF. Drop-in WiFi + WebSocket + cloud
-  command runtime with optional OTA, GPIO and dashboard widget support.
-  Targets ESP32 / ESP32-S2 / S3 / C3 / C6 / P4. UI-framework-agnostic.
+  Connect an ESP32 running ESP-IDF to the Hyperwisor IoT platform in a few
+  lines. Wi-Fi provisioning, an authenticated real-time channel, OTA
+  updates, GPIO control and dashboard widgets. UI-framework-agnostic.
+  There is also an Arduino library and a Python client for Raspberry Pi
+  and gateways; all three speak the same channel, so one fleet can mix them.
 
-url: "https://github.com/nikolaindustry/hyperwisor_esp_idf"
+url: "https://www.hyperwisor.com"
 repository: "https://github.com/nikolaindustry/hyperwisor_esp_idf.git"
-documentation: "https://github.com/nikolaindustry/hyperwisor_esp_idf#readme"
+documentation: "https://docs.hyperwisor.com/learn/introduction"
 issues: "https://github.com/nikolaindustry/hyperwisor_esp_idf/issues"
 
 license: "Apache-2.0"
@@ -21,6 +23,8 @@ tags:
   - cloud
   - hyperwisor
   - dashboard
+  - esp32
+  - provisioning
 
 targets:
   - esp32

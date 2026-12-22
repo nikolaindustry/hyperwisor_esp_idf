@@ -1,13 +1,25 @@
 # Hyperwisor IoT for ESP-IDF
 
-[![Component Registry](https://img.shields.io/badge/ESP%20Component%20Registry-0.5.0-E7352C?style=flat-square&logo=espressif&logoColor=white)](https://components.espressif.com/)
+[![Component Registry](https://img.shields.io/badge/ESP%20Component%20Registry-0.5.1-E7352C?style=flat-square&logo=espressif&logoColor=white)](https://components.espressif.com/components/nikolaindustry/hyperwisor)
 [![ESP-IDF](https://img.shields.io/badge/ESP--IDF-%E2%89%A5%205.5-333?style=flat-square)](https://docs.espressif.com/projects/esp-idf/)
 [![Identity](https://img.shields.io/badge/identity-ECDSA%20P--256-2F6F4E?style=flat-square)](#security)
 [![License](https://img.shields.io/badge/license-Apache--2.0-6B7280?style=flat-square)](LICENSE)
 
-Wi-Fi provisioning, an authenticated real-time channel, a cloud command
-runtime, dashboard widgets, NTP and NVS helpers, with optional OTA and GPIO —
-behind one umbrella header.
+Connect an ESP32 running ESP-IDF to the [Hyperwisor](https://www.hyperwisor.com)
+IoT platform in a few lines: Wi-Fi provisioning, an authenticated real-time
+channel, a cloud command runtime, dashboard widgets, NTP and NVS helpers, with
+optional OTA and GPIO — behind one umbrella header.
+
+### One platform, three clients
+
+| Your hardware | Use |
+| --- | --- |
+| ESP32, ESP-IDF | **this component** |
+| ESP32, Arduino IDE | [hyperwisor-iot-arduino-library](https://github.com/nikolaindustry/hyperwisor-iot-arduino-library) |
+| Raspberry Pi, industrial PC, gateway | [`pip install hyperwisor`](https://pypi.org/project/hyperwisor/) |
+
+All three speak the same authenticated channel, so the platform cannot tell
+them apart. One fleet can mix them.
 
 Every device generates an **ECDSA P-256 keypair on-chip**. The private key
 never leaves the ESP32, and the device proves its identity to the Hyperwisor
