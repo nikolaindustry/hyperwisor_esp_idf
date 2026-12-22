@@ -1,9 +1,9 @@
 # Hyperwisor IoT for ESP-IDF
 
-[![Component Registry](https://img.shields.io/badge/ESP%20Component%20Registry-0.5.1-E7352C?style=flat-square&logo=espressif&logoColor=white)](https://components.espressif.com/components/nikolaindustry/hyperwisor)
+[![Component Registry](https://img.shields.io/badge/ESP%20Component%20Registry-0.5.2-E7352C?style=flat-square&logo=espressif&logoColor=white)](https://components.espressif.com/components/nikolaindustry/hyperwisor)
 [![ESP-IDF](https://img.shields.io/badge/ESP--IDF-%E2%89%A5%205.5-333?style=flat-square)](https://docs.espressif.com/projects/esp-idf/)
 [![Identity](https://img.shields.io/badge/identity-ECDSA%20P--256-2F6F4E?style=flat-square)](#security)
-[![License](https://img.shields.io/badge/license-Apache--2.0-6B7280?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-6B7280?style=flat-square)](https://github.com/nikolaindustry/hyperwisor_esp_idf/blob/main/LICENSE)
 
 Connect an ESP32 running ESP-IDF to the [Hyperwisor](https://www.hyperwisor.com)
 IoT platform in a few lines: Wi-Fi provisioning, an authenticated real-time
@@ -363,8 +363,8 @@ idf.py -p /dev/ttyUSB0 flash monitor
 
 * Platform and dashboard — <https://platform.hyperwisor.com>
 * Issues — <https://github.com/nikolaindustry/hyperwisor_esp_idf/issues>
-* Changelog — [CHANGELOG.md](CHANGELOG.md)
+* Changelog — [CHANGELOG.md](https://github.com/nikolaindustry/hyperwisor_esp_idf/blob/main/CHANGELOG.md)
 
 ## Licence
 
-Apache-2.0 — see [LICENSE](LICENSE).
+Apache-2.0 — see [LICENSE](https://github.com/nikolaindustry/hyperwisor_esp_idf/blob/main/LICENSE).

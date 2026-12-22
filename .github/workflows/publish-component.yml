@@ -53,6 +53,21 @@ jobs:
             exit 1
           fi
 
+      # The registry renders the README it finds INSIDE the component
+      # directory, and only what is in `directories` is uploaded. README.md
+      # and LICENSE live at the repo root, so 0.5.1 shipped with neither and
+      # the component page read "No documentation available for this
+      # version" -- the page a stranger lands on, blank.
+      #
+      # Copied at release time rather than kept as a second copy in the
+      # tree: two READMEs drift, and the one that goes stale is always the
+      # one nobody is looking at.
+      - name: Give the component its README and licence
+        run: |
+          set -euo pipefail
+          cp README.md LICENSE components/hyperwisor/
+          ls -l components/hyperwisor/README.md components/hyperwisor/LICENSE
+
       - name: Upload
         uses: espressif/upload-components-ci-action@v1
         with:

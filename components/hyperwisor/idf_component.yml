@@ -1,7 +1,7 @@
 ## Hyperwisor IoT — ESP-IDF component manifest
 ## https://components.espressif.com/
 
-version: "0.5.1"
+version: "0.5.2"
 description: >
   Connect an ESP32 running ESP-IDF to the Hyperwisor IoT platform in a few
   lines. Wi-Fi provisioning, an authenticated real-time channel, OTA

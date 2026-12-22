@@ -20,3 +20,9 @@ sdkconfig
 sdkconfig.old
 dependencies.lock
 managed_components/
+
+# Copied in at release time by .github/workflows/publish-component.yml so the
+# registry page has a README. Never commit them here: the root files are the
+# originals, and a second copy in the tree is a copy that goes stale.
+components/hyperwisor/README.md
+components/hyperwisor/LICENSE
