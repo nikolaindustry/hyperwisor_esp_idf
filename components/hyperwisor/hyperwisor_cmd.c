@@ -24,6 +24,110 @@ static struct {
 
 static int s_cmd_count = 0;
 
+/* ==================== Answering a command ====================
+ *
+ * See hyperwisor_cmd.h for why this exists. The short version: nothing here
+ * ever told the platform whether the machine did the thing.
+ *
+ * The state is static rather than passed through, because hyperwisor_send_to
+ * takes a bare function pointer with no user data. That is safe here and only
+ * here: hyperwisor_cmd_process runs on the websocket event task, one payload
+ * at a time, and these are set and cleared inside a single call of it. Do not
+ * reach for them from anywhere else.
+ */
+static char     s_reply_id[48];
+static char     s_reply_to[80];
+static bool     s_replied;
+static char     s_reply_result[12];
+static bool     s_reply_auto;
+static cJSON   *s_reply_state;       /* owned here until the builder takes it */
+static char     s_reply_code[32];
+static char     s_reply_reason[160];
+static char     s_reply_handle[48];
+static uint32_t s_reply_eta;
+
+static void reply_clear_fields(void)
+{
+    s_reply_auto      = false;
+    s_reply_code[0]   = '\0';
+    s_reply_reason[0] = '\0';
+    s_reply_handle[0] = '\0';
+    s_reply_eta       = 0;
+    if (s_reply_state) { cJSON_Delete(s_reply_state); s_reply_state = NULL; }
+}
+
+static void reply_payload_builder(cJSON *payload)
+{
+    cJSON_AddStringToObject(payload, "hyperwisor", "1");
+    cJSON_AddStringToObject(payload, "id",         s_reply_id);
+    cJSON_AddStringToObject(payload, "result",     s_reply_result);
+
+    if (s_reply_auto)        cJSON_AddBoolToObject(payload, "auto", true);
+    if (s_reply_code[0])     cJSON_AddStringToObject(payload, "code",   s_reply_code);
+    if (s_reply_reason[0])   cJSON_AddStringToObject(payload, "reason", s_reply_reason);
+    if (s_reply_handle[0])   cJSON_AddStringToObject(payload, "handle", s_reply_handle);
+    if (s_reply_eta > 0)     cJSON_AddNumberToObject(payload, "eta_s",  (double)s_reply_eta);
+
+    if (s_reply_state) {
+        /* Handed over whole: the payload owns it from here. */
+        cJSON_AddItemToObject(payload, "state", s_reply_state);
+        s_reply_state = NULL;
+    }
+}
+
+/* Nothing to correlate with, or already answered: say nothing. Two replies to
+ * one id is worse than none -- the caller resolves on the first and the second
+ * arrives as an unsolicited frame. */
+static void reply_send(const char *result)
+{
+    if (s_replied || s_reply_id[0] == '\0' || s_reply_to[0] == '\0') {
+        reply_clear_fields();
+        return;
+    }
+    s_replied = true;
+    snprintf(s_reply_result, sizeof(s_reply_result), "%s", result);
+
+    esp_err_t err = hyperwisor_send_to(s_reply_to, reply_payload_builder);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "reply %s (%s) failed: %s", s_reply_id, result, esp_err_to_name(err));
+    }
+    reply_clear_fields();   /* no-op when the builder consumed the state */
+}
+
+bool hyperwisor_reply_expected(void)
+{
+    return s_reply_id[0] != '\0' && !s_replied;
+}
+
+void hyperwisor_reply_ok(void)
+{
+    reply_send("ok");
+}
+
+void hyperwisor_reply_ok_state(cJSON *state)
+{
+    if (state && !cJSON_IsObject(state)) { cJSON_Delete(state); state = NULL; }
+    /* Taken even when the reply is going nowhere, so a caller never has to
+     * wonder whether it still owns the object. */
+    if (s_reply_state) cJSON_Delete(s_reply_state);
+    s_reply_state = state;
+    reply_send("ok");
+}
+
+void hyperwisor_reply_error(const char *code, const char *reason)
+{
+    snprintf(s_reply_code,   sizeof(s_reply_code),   "%s", code   ? code   : "error");
+    snprintf(s_reply_reason, sizeof(s_reply_reason), "%s", reason ? reason : "");
+    reply_send("error");
+}
+
+void hyperwisor_reply_accepted(const char *handle, uint32_t eta_s)
+{
+    if (handle) snprintf(s_reply_handle, sizeof(s_reply_handle), "%s", handle);
+    s_reply_eta = eta_s;
+    reply_send("accepted");
+}
+
 esp_err_t hyperwisor_cmd_process(const char *json_str)
 {
     if (!json_str || *json_str == '\0') {
@@ -54,6 +158,16 @@ esp_err_t hyperwisor_cmd_process(const char *json_str)
 
     const char *from_str = cJSON_IsString(from) ? from->valuestring : "unknown";
 
+    /* Who to answer, and what to call the answer. A caller that wants to hear
+     * back puts an id on the payload; one that does not gets the old silent
+     * behaviour, unchanged. */
+    cJSON *reply_id = cJSON_GetObjectItem(payload, "id");
+    snprintf(s_reply_id, sizeof(s_reply_id), "%s",
+             cJSON_IsString(reply_id) ? reply_id->valuestring : "");
+    snprintf(s_reply_to, sizeof(s_reply_to), "%s", from_str);
+    s_replied = false;
+    reply_clear_fields();
+
     int cmd_array_size = cJSON_GetArraySize(commands);
     for (int i = 0; i < cmd_array_size; i++) {
         cJSON *cmd_obj = cJSON_GetArrayItem(commands, i);
@@ -76,6 +190,18 @@ esp_err_t hyperwisor_cmd_process(const char *json_str)
             ESP_LOGW(TAG, "Unknown command: %s", cmd_name->valuestring);
         }
     }
+
+    /* Spec R1: every command replies. A handler that answered has set
+     * s_replied; one that did not gets this, so firmware which never thought
+     * about replying is still not silent. Marked `auto` so a caller can tell
+     * "the device confirmed, and here is the state" from "the device received
+     * it and did not object". */
+    if (!s_replied && s_reply_id[0] != '\0') {
+        s_reply_auto = true;
+        reply_send("ok");
+    }
+    s_reply_id[0] = '\0';
+    s_reply_to[0] = '\0';
 
     cJSON_Delete(root);
     return ESP_OK;
